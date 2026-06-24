@@ -42,6 +42,28 @@ openarm URDF를 `openarmx_arm_driver` IK 솔버와 호환되도록 변환합니�
 source /opt/ros/humble/setup.bash
 pip3 install openarmx-arm-driver
 pip3 install "numpy<2"
+sudo apt install adb   # VR APK 설치용
+```
+
+## VR 헤드셋 APK 설치
+
+### Pico
+
+1. 개발자 모드 활성화: `설정 > 정보 > 소프트웨어 버전 번호 여러 번 탭`
+2. USB 디버깅 활성화: `설정 > 개발자 옵션 > USB 디버깅`
+3. USB-C 케이블로 PC 연결
+4. APK 설치:
+```bash
+adb install openarmx_teleop_vr_apk/openarmx-vr-pico.apk
+```
+
+### Meta Quest
+
+1. 개발자 모드 활성화 (Meta 계정 + 개발자 등록 필요)
+2. USB-C 케이블로 PC 연결, 헤드셋에서 USB 디버깅 허용
+3. APK 설치:
+```bash
+adb install openarmx_teleop_vr_apk/openarmx-vr-quest.apk
 ```
 
 ## 빌드

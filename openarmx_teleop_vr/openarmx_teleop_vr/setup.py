@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'openarmx_teleop_vr_node = openarmx_teleop_vr.openarmx_teleop_vr_node:main',
+            'joint_name_remapper = scripts.joint_name_remapper:main',
         ],
     },
     scripts=[],

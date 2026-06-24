@@ -107,15 +107,63 @@ VR 헤드셋에서 grip을 잡으면 RViz의 로봇이 움직입니다.
 pkill -9 -f "ros2_control_node|controller_manager|rviz2|bridge_vr|vr_teleop|robot_state_publisher|spawner|openarmx_teleop"
 ```
 
-### 3. 실제 로봇 VR 텔레오퍼레이션
+### 3. 실제 로봇 적용 전 테스트 (fake hardware + remapper)
 
-실제 로봇의 ros2_control bringup이 실행 중인 상태에서:
+CAN/모터 없이 bringup → remapper → teleop 전체 경로를 검증합니다.
 
 ```bash
-# 터미널 1: VR bridge
-ros2 run openarmx_teleop_bridge_vr openarmx_teleop_bridge_vr_node
+# 터미널 1: bringup (fake hardware — CAN 불필요)
+ros2 launch openarm_bringup openarm.bimanual.launch.py \
+    use_fake_hardware:=true \
+    robot_controller:=forward_position_controller
 
-# 터미널 2: VR teleop
+# 터미널 2: VR teleop (remapper 포함)
+ros2 launch openarmx_teleop_vr openarm_teleop_vr_real.launch.py
+```
+
+**검증 항목:**
+```bash
+ros2 topic echo /joint_states --once | grep "name:" -A 16         # openarm_ prefix 확인
+ros2 topic echo /joint_states_remapped --once | grep "name:" -A 16 # openarmx_ prefix 변환 확인
+ros2 topic echo /left_forward_position_controller/commands         # VR grip 시 명령 발행 확인
+ros2 topic hz /left_forward_position_controller/commands           # 100Hz 확인
+```
+
+### 4. 실제 로봇 VR 텔레오퍼레이션 (openarm)
+
+```bash
+# 터미널 1: CAN 초기화 + 로봇 bringup
+sudo ip link set can0 type can bitrate 1000000 && sudo ip link set can0 up
+sudo ip link set can1 type can bitrate 1000000 && sudo ip link set can1 up
+
+cd ~/Project/OpenarmXR
+source install/setup.bash
+ros2 launch openarm_bringup openarm.bimanual.launch.py \
+    use_fake_hardware:=false \
+    robot_controller:=forward_position_controller \
+    right_can_interface:=can0 \
+    left_can_interface:=can1
+
+# 터미널 2: VR bridge + remapper + teleop
+cd ~/Project/OpenarmXR
+source install/setup.bash
+ros2 launch openarmx_teleop_vr openarm_teleop_vr_real.launch.py
+```
+
+> `openarm_bringup`은 `openarm_ros2` 패키지에 포함되어 있습니다. `openarm_ros2`, `openarm_can` 패키지가 빌드되어 있어야 합니다.
+
+> joint_name_remapper가 `/joint_states`(openarm_ prefix)를 `/joint_states_remapped`(openarmx_ prefix)로 변환하여 teleop 노드에 전달합니다.
+
+### 5. 실제 로봇 VR 텔레오퍼레이션 (openarmx)
+
+```bash
+# 터미널 1: 로봇 bringup (openarmx_bringup 필요)
+ros2 launch openarmx_bringup openarmx.bimanual.launch.py \
+    use_fake_hardware:=false \
+    robot_controller:=forward_position_controller
+
+# 터미널 2: VR bridge + teleop
+ros2 run openarmx_teleop_bridge_vr openarmx_teleop_bridge_vr_node
 ros2 launch openarmx_teleop_vr teleop_vr.launch.py
 ```
 
@@ -125,6 +173,7 @@ ros2 launch openarmx_teleop_vr teleop_vr.launch.py
 |-----------|------|------|
 | `openarm_teleop_vr_sim.launch.py` | openarm (변환 URDF) | VR 시뮬레이션 |
 | `openarmx_teleop_vr_sim.launch.py` | openarmx | VR 시뮬레이션 |
+| `openarm_teleop_vr_real.launch.py` | openarm (실제 로봇) | 실제 로봇 VR teleop |
 | `teleop_vr.launch.py` | openarmx | 실제 로봇 VR teleop |
 | `display_openarmx.launch.py` | openarmx | 모델 시각화 |
 | `display_openarm.launch.py` | openarm | 모델 시각화 |
